@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Globalize — Subtitle Localisation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="../static/styles.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">Globali<span>z</span>e</div>
+    <div class="version">v1.0.0 — subtitle engine</div>
+  </header>
+
+  <!-- Main -->
+  <main>
+    <div class="card">
+      <h1 class="card-title">Burn subtitles <em>in 1 click!</em></h1>
+      <p class="card-sub">// upload translation doc + video → localised mp4</p>
+
+      <!-- Translation doc upload -->
+      <div class="section">
+        <div class="section-label">01 — Translation Document</div>
+        <div class="drop-zone" id="doc-drop">
+          <input type="file" id="doc-input" accept=".docx,.xlsx,.xls" />
+          <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="12" y1="18" x2="12" y2="12"/>
+            <line x1="9" y1="15" x2="15" y2="15"/>
+          </svg>
+          <div class="drop-primary">Drop your file here</div>
+          <div class="drop-secondary">.docx &nbsp;/&nbsp; .xlsx &nbsp;accepted</div>
+        </div>
+        <div class="file-selected" id="doc-selected">
+          <span>📄</span>
+          <span class="file-name" id="doc-name"></span>
+          <button class="file-clear" id="doc-clear" title="Remove">✕</button>
+        </div>
+      </div>
+
+      <!-- Video input -->
+      <div class="section">
+        <div class="section-label">02 — Video Source</div>
+
+        <div class="video-tabs">
+          <button class="vtab active" data-tab="path">Local Path</button>
+          <button class="vtab" data-tab="upload">Upload File</button>
+        </div>
+
+        <!-- Panel A: path -->
+        <div class="video-panel active" id="panel-path">
+          <input
+            class="path-input"
+            id="video-path-input"
+            type="text"
+            placeholder="/Users/you/Videos/project.mp4"
+          />
+          <div class="path-hint">Absolute path to the video file on this machine</div>
+        </div>
+
+        <!-- Panel B: upload -->
+        <div class="video-panel" id="panel-upload">
+          <div class="drop-zone" id="video-drop">
+            <input type="file" id="video-input" accept="video/*" />
+            <svg class="drop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <polygon points="23 7 16 12 23 17 23 7"/>
+              <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+            </svg>
+            <div class="drop-primary">Drop video here</div>
+            <div class="drop-secondary">mp4, mov, avi — large files may take a moment to upload</div>
+          </div>
+          <div class="file-selected" id="video-selected">
+            <span>🎬</span>
+            <span class="file-name" id="video-name"></span>
+            <button class="file-clear" id="video-clear" title="Remove">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Submit -->
+      <button class="btn-start" id="btn-start">Start Localising →</button>
+
+      <!-- Progress -->
+      <div id="progress-panel">
+        <div class="progress-header">
+          <div class="spinner"></div>
+          <div class="progress-label" id="progress-label">Processing…</div>
+        </div>
+        <div class="steps">
+          <div class="step" id="step-parsing">
+            <div class="step-dot"></div>Parsing translation document
+          </div>
+          <div class="step" id="step-generating">
+            <div class="step-dot"></div>Generating SRT file
+          </div>
+          <div class="step" id="step-burning">
+            <div class="step-dot"></div>Burning subtitles into video
+          </div>
+        </div>
+      </div>
+
+      <!-- Error -->
+      <div id="error-panel"></div>
+
+      <!-- Download -->
+      <div id="download-panel">
+        <div class="done-icon">✅</div>
+        <div class="done-text">
+          <div class="done-title">Localisation complete</div>
+          <div class="done-sub" id="done-sub">Your video is ready to download</div>
+        </div>
+        <a class="btn-download" id="btn-download" href="#">Download MP4</a>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-note">Powered by ffmpeg + python-docx</div>
+    <div class="footer-note" id="footer-status">idle</div>
+  </footer>
+
+</div>
+<script src="../static/script.js"></script>
+</body>
+</html>
