@@ -4,6 +4,9 @@ let videoFile  = null;
 let activeTab  = 'path';
 let pollTimer  = null;
 let currentJob = null;
+let videoPreviewUrl = null;
+const subtitlePosition = { x: 0.5, y: 1 - (30 / 1080) };
+const subtitleDragOffset = { x: 0, y: 0 };
 
 // ── Elements ──────────────────────────────────────────────────────
 const docInput      = document.getElementById('doc-input');
@@ -18,6 +21,22 @@ const videoName     = document.getElementById('video-name');
 const videoClear    = document.getElementById('video-clear');
 const videoDrop     = document.getElementById('video-drop');
 const videoPathInput= document.getElementById('video-path-input');
+const subtitleStage = document.getElementById('subtitle-stage');
+const subtitlePreviewBox = document.getElementById('subtitle-preview-box');
+const subtitleVideoPreview = document.getElementById('subtitle-video-preview');
+const positionReadout = document.getElementById('position-readout');
+const styleFont = document.getElementById('style-font');
+const styleFontSize = document.getElementById('style-font-size');
+const styleFontSizeValue = document.getElementById('style-font-size-value');
+const styleBoxPaddingX = document.getElementById('style-box-padding-x');
+const styleBoxPaddingXValue = document.getElementById('style-box-padding-x-value');
+const styleBoxPaddingY = document.getElementById('style-box-padding-y');
+const styleBoxPaddingYValue = document.getElementById('style-box-padding-y-value');
+const styleCornerRadius = document.getElementById('style-corner-radius');
+const styleCornerRadiusValue = document.getElementById('style-corner-radius-value');
+const styleBoxColor = document.getElementById('style-box-color');
+const styleBoxOpacity = document.getElementById('style-box-opacity');
+const styleBoxOpacityValue = document.getElementById('style-box-opacity-value');
 
 const btnStart      = document.getElementById('btn-start');
 const progressPanel = document.getElementById('progress-panel');
@@ -79,11 +98,13 @@ function setVideoFile(f) {
   videoFile = f;
   videoName.textContent = f.name;
   videoSelected.classList.add('show');
+  setVideoPreview(f);
 }
 function clearVideo() {
   videoFile = null;
   videoInput.value = '';
   videoSelected.classList.remove('show');
+  clearVideoPreview();
 }
 
 videoDrop.addEventListener('dragover', e => { e.preventDefault(); videoDrop.classList.add('drag-over'); });
@@ -93,6 +114,98 @@ videoDrop.addEventListener('drop', e => {
   const f = e.dataTransfer.files[0];
   if (f) { setVideoFile(f); videoInput.files = e.dataTransfer.files; }
 });
+
+function setVideoPreview(file) {
+  clearVideoPreview();
+  videoPreviewUrl = URL.createObjectURL(file);
+  subtitleVideoPreview.src = videoPreviewUrl;
+  subtitleStage.classList.add('has-video');
+}
+
+function clearVideoPreview() {
+  if (videoPreviewUrl) URL.revokeObjectURL(videoPreviewUrl);
+  videoPreviewUrl = null;
+  subtitleVideoPreview.removeAttribute('src');
+  subtitleVideoPreview.load();
+  subtitleStage.classList.remove('has-video');
+}
+
+function updateSubtitlePreview() {
+  const xPercent = subtitlePosition.x * 100;
+  const yPercent = subtitlePosition.y * 100;
+  const fontSize = Number(styleFontSize.value);
+  const paddingX = Number(styleBoxPaddingX.value);
+  const paddingY = Number(styleBoxPaddingY.value);
+  const cornerRadius = Number(styleCornerRadius.value);
+  const opacity = Number(styleBoxOpacity.value) / 100;
+  subtitlePreviewBox.style.left = `${xPercent}%`;
+  subtitlePreviewBox.style.top = `${yPercent}%`;
+  subtitlePreviewBox.style.width = 'fit-content';
+  subtitlePreviewBox.style.maxWidth = 'calc(100% - 48px)';
+  subtitlePreviewBox.style.padding = `${Math.max(0, paddingY / 3.4)}px ${Math.max(0, paddingX / 3.4)}px`;
+  subtitlePreviewBox.style.borderRadius = `${cornerRadius}px`;
+  subtitlePreviewBox.style.background = hexToRgba(styleBoxColor.value, opacity);
+  subtitlePreviewBox.style.fontFamily = `'${styleFont.value}', sans-serif`;
+  subtitlePreviewBox.style.fontSize = `${Math.max(10, fontSize / 3.4)}px`;
+  positionReadout.textContent = `x ${Math.round(xPercent)}% / y ${Math.round(yPercent)}%`;
+  styleFontSizeValue.textContent = `${fontSize}px`;
+  styleBoxPaddingXValue.textContent = `${paddingX}px`;
+  styleBoxPaddingYValue.textContent = `${paddingY}px`;
+  styleCornerRadiusValue.textContent = `${cornerRadius}px`;
+  styleBoxOpacityValue.textContent = `${Math.round(opacity * 100)}%`;
+}
+
+function hexToRgba(hex, opacity) {
+  const value = hex.replace('#', '');
+  const red = parseInt(value.slice(0, 2), 16);
+  const green = parseInt(value.slice(2, 4), 16);
+  const blue = parseInt(value.slice(4, 6), 16);
+  return `rgba(${red}, ${green}, ${blue}, ${opacity})`;
+}
+
+function setSubtitlePositionFromPointer(event, offset = subtitleDragOffset) {
+  const rect = subtitleStage.getBoundingClientRect();
+  const boxRect = subtitlePreviewBox.getBoundingClientRect();
+  const minX = (boxRect.width / 2) / rect.width;
+  const maxX = 1 - minX;
+  const minY = boxRect.height / rect.height;
+
+  const nextX = (event.clientX - offset.x - rect.left) / rect.width;
+  const nextY = (event.clientY - offset.y - rect.top) / rect.height;
+  subtitlePosition.x = Math.min(maxX, Math.max(minX, nextX));
+  subtitlePosition.y = Math.min(1, Math.max(minY, nextY));
+  updateSubtitlePreview();
+}
+
+subtitlePreviewBox.addEventListener('pointerdown', event => {
+  event.preventDefault();
+  const boxRect = subtitlePreviewBox.getBoundingClientRect();
+  subtitleDragOffset.x = event.clientX - (boxRect.left + boxRect.width / 2);
+  subtitleDragOffset.y = event.clientY - boxRect.bottom;
+  subtitlePreviewBox.setPointerCapture(event.pointerId);
+  setSubtitlePositionFromPointer(event);
+});
+
+subtitlePreviewBox.addEventListener('pointermove', event => {
+  if (!subtitlePreviewBox.hasPointerCapture(event.pointerId)) return;
+  setSubtitlePositionFromPointer(event);
+});
+
+subtitlePreviewBox.addEventListener('pointerup', event => {
+  if (subtitlePreviewBox.hasPointerCapture(event.pointerId)) {
+    subtitlePreviewBox.releasePointerCapture(event.pointerId);
+  }
+});
+
+subtitleStage.addEventListener('pointerdown', event => {
+  if (event.target === subtitlePreviewBox || subtitlePreviewBox.contains(event.target)) return;
+  setSubtitlePositionFromPointer(event, { x: 0, y: 0 });
+});
+
+[styleFont, styleFontSize, styleBoxPaddingX, styleBoxPaddingY, styleCornerRadius, styleBoxColor, styleBoxOpacity]
+  .forEach(input => input.addEventListener('input', updateSubtitlePreview));
+
+updateSubtitlePreview();
 
 // ── Submit ────────────────────────────────────────────────────────
 btnStart.addEventListener('click', startJob);
@@ -115,6 +228,15 @@ async function startJob() {
   } else {
     fd.append('video_path', videoPathInput.value.trim());
   }
+  fd.append('subtitle_x', subtitlePosition.x.toFixed(4));
+  fd.append('subtitle_y', subtitlePosition.y.toFixed(4));
+  fd.append('font_family', styleFont.value);
+  fd.append('font_size', styleFontSize.value);
+  fd.append('box_padding_x', styleBoxPaddingX.value);
+  fd.append('box_padding_y', styleBoxPaddingY.value);
+  fd.append('corner_radius', styleCornerRadius.value);
+  fd.append('box_color', styleBoxColor.value);
+  fd.append('box_opacity', styleBoxOpacity.value);
 
   resetUI();
   showProgress();

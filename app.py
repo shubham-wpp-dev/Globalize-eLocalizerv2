@@ -3,7 +3,7 @@ import uuid
 import threading
 from flask import Flask, request, jsonify, send_file, render_template # type: ignore
 from werkzeug.exceptions import HTTPException
-from core.subtitles import generate_srt
+from core.ass_generator import generate_ass
 from core.excel_parser import parse_excel
 from core.doc_parser import parse_docx
 from core.video import burn_subtitles
@@ -45,7 +45,36 @@ def parse_input(file_path: str) -> list[dict]:
         raise ValueError(f"Unsupported file type: {ext}")
 
 
-def run_pipeline(job_id: str, doc_path: str, video_path: str):
+def _parse_normalised_position(value: str | None, default: float) -> float:
+    try:
+        parsed = float(value)
+    except (TypeError, ValueError):
+        return default
+    return min(1.0, max(0.0, parsed))
+
+
+def _parse_int(value: str | None, default: int, minimum: int, maximum: int) -> int:
+    try:
+        parsed = int(float(value))
+    except (TypeError, ValueError):
+        return default
+    return min(maximum, max(minimum, parsed))
+
+
+def _parse_hex_colour(value: str | None, default: str) -> str:
+    if not value:
+        return default
+    value = value.strip()
+    if len(value) == 7 and value.startswith("#"):
+        try:
+            int(value[1:], 16)
+            return value
+        except ValueError:
+            pass
+    return default
+
+
+def run_pipeline(job_id: str, doc_path: str, video_path: str, style_options: dict | None = None):
     """Runs in a background thread. Updates jobs[job_id] as it progresses."""
     try:
         jobs[job_id]["status"] = "parsing"
@@ -56,17 +85,17 @@ def run_pipeline(job_id: str, doc_path: str, video_path: str):
             raise ValueError("No subtitle entries found in the document.")
 
         jobs[job_id]["status"] = "generating"
-        jobs[job_id]["message"] = f"Generating SRT ({len(subtitles)} entries)…"
-        srt_content = generate_srt(subtitles)
+        jobs[job_id]["message"] = f"Generating styled subtitles ({len(subtitles)} entries)…"
+        ass_content = generate_ass(subtitles, style_options)
 
-        srt_path = os.path.join(UPLOAD_FOLDER, f"{job_id}.srt")
-        with open(srt_path, "w", encoding="utf-8") as f:
-            f.write(srt_content)
+        ass_path = os.path.join(UPLOAD_FOLDER, f"{job_id}.ass")
+        with open(ass_path, "w", encoding="utf-8") as f:
+            f.write(ass_content)
 
         jobs[job_id]["status"] = "burning"
         jobs[job_id]["message"] = "Burning subtitles into video (this may take a while)…"
         output_path = os.path.join(OUTPUT_FOLDER, f"{job_id}_final.mp4")
-        burn_subtitles(video_path, srt_path, output_path)
+        burn_subtitles(video_path, ass_path, output_path)
 
         jobs[job_id]["status"] = "done"
         jobs[job_id]["message"] = "Done!"
@@ -113,10 +142,21 @@ def start():
     # Save translation doc
     doc_path = os.path.join(UPLOAD_FOLDER, f"{job_id}_{doc_file.filename}")
     doc_file.save(doc_path)
+    style_options = {
+        "subtitle_x": _parse_normalised_position(request.form.get("subtitle_x"), 0.5),
+        "subtitle_y": _parse_normalised_position(request.form.get("subtitle_y"), 1 - (30 / 1080)),
+        "font_family": request.form.get("font_family", "Roche Sans Light").strip(),
+        "font_size": _parse_int(request.form.get("font_size"), 50, 24, 96),
+        "box_padding_x": _parse_int(request.form.get("box_padding_x"), 0, 0, 40),
+        "box_padding_y": _parse_int(request.form.get("box_padding_y"), 0, 0, 40),
+        "corner_radius": _parse_int(request.form.get("corner_radius"), 12, 0, 32),
+        "box_color": _parse_hex_colour(request.form.get("box_color"), "#000000"),
+        "box_opacity": _parse_int(request.form.get("box_opacity"), 90, 0, 100),
+    }
 
     # Register job and kick off background thread
     jobs[job_id] = {"status": "queued", "message": "Queued…", "output_path": None}
-    thread = threading.Thread(target=run_pipeline, args=(job_id, doc_path, video_path), daemon=True)
+    thread = threading.Thread(target=run_pipeline, args=(job_id, doc_path, video_path, style_options), daemon=True)
     thread.start()
 
     return jsonify({"job_id": job_id})

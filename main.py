@@ -4,6 +4,7 @@ from core.video import burn_subtitles
 from core.subtitles import generate_srt
 from core.excel_parser import parse_excel
 from core.doc_parser import parse_docx
+from core.ass_generator import generate_ass
 
 ssl._create_default_https_context = ssl._create_unverified_context
 
@@ -33,8 +34,9 @@ def parse_input(file_path: str) -> list[dict]:
 def main():
     # ── Paths ────────────────────────────────────────────────────────────────
     video_path  = "input3.mp4"
-    srt_path    = "subtitles.srt"
+    # srt_path    = "subtitles.srt"
     final_video = "final.mp4"
+    ass_path = "subtitles.ass"
 
     # 👇 Change this to any .xlsx or .docx file — the parser auto-detects
     input_file  = "translation_sample-2.docx"   # or e.g. "doc_file.docx"
@@ -42,15 +44,21 @@ def main():
     # ── Parse ────────────────────────────────────────────────────────────────
     subtitles = parse_input(input_file)
 
-    # ── Generate SRT ─────────────────────────────────────────────────────────
-    srt_content = generate_srt(subtitles)
+    # # ── Generate SRT ─────────────────────────────────────────────────────────
+    # srt_content = generate_srt(subtitles)
 
-    with open(srt_path, "w", encoding="utf-8") as f:
-        f.write(srt_content)
-    print(f"✅ SRT written → {srt_path}  ({len(subtitles)} entries)")
+    # with open(srt_path, "w", encoding="utf-8") as f:
+    #     f.write(srt_content)
+    # print(f"✅ SRT written → {srt_path}  ({len(subtitles)} entries)")
+    ass_content = generate_ass(subtitles)
+
+    with open(ass_path, "w", encoding="utf-8") as f:
+        f.write(ass_content)
+
+    print("ASS subtitle file created")
 
     # ── Burn subtitles ───────────────────────────────────────────────────────
-    burn_subtitles(video_path, srt_path, final_video)
+    burn_subtitles(video_path, ass_path, final_video)
 
     # ── Debug preview ────────────────────────────────────────────────────────
     print(f"\nSubtitle count: {len(subtitles)}")

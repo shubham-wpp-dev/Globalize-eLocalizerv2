@@ -84,6 +84,57 @@
         </div>
       </div>
 
+      <div class="section">
+        <div class="section-label">03 — Subtitle Position</div>
+        <div class="subtitle-stage" id="subtitle-stage">
+          <video id="subtitle-video-preview" muted playsinline></video>
+          <div class="stage-grid"></div>
+          <div class="subtitle-preview-box" id="subtitle-preview-box">
+            <span>Subtitle preview</span>
+          </div>
+        </div>
+        <div class="position-readout" id="position-readout">x 50% / y 97%</div>
+      </div>
+
+      <div class="section">
+        <div class="section-label">04 — Subtitle Style</div>
+        <div class="style-grid">
+          <label class="style-field">
+            <span>Font</span>
+            <select id="style-font">
+              <option value="Roche Sans Light">Roche Sans Light</option>
+              <option value="Noto Sans">Noto Sans</option>
+              <option value="Arial">Arial</option>
+              <option value="Helvetica">Helvetica</option>
+            </select>
+          </label>
+          <label class="style-field">
+            <span>Size <output id="style-font-size-value">50px</output></span>
+            <input id="style-font-size" type="range" min="24" max="96" step="1" value="50" />
+          </label>
+          <label class="style-field">
+            <span>Padding X <output id="style-box-padding-x-value">0px</output></span>
+            <input id="style-box-padding-x" type="range" min="0" max="40" step="1" value="0" />
+          </label>
+          <label class="style-field">
+            <span>Padding Y <output id="style-box-padding-y-value">0px</output></span>
+            <input id="style-box-padding-y" type="range" min="0" max="40" step="1" value="0" />
+          </label>
+          <label class="style-field">
+            <span>Corner <output id="style-corner-radius-value">12px</output></span>
+            <input id="style-corner-radius" type="range" min="0" max="32" value="12" />
+          </label>
+          <label class="style-field">
+            <span>Box colour</span>
+            <input id="style-box-color" type="color" value="#000000" />
+          </label>
+          <label class="style-field">
+            <span>Opacity <output id="style-box-opacity-value">90%</output></span>
+            <input id="style-box-opacity" type="range" min="0" max="100" value="90" />
+          </label>
+        </div>
+      </div>
+
       <!-- Submit -->
       <button class="btn-start" id="btn-start">Start Localising →</button>
 
@@ -98,7 +149,7 @@
             <div class="step-dot"></div>Parsing translation document
           </div>
           <div class="step" id="step-generating">
-            <div class="step-dot"></div>Generating SRT file
+            <div class="step-dot"></div>Generating styled subtitles
           </div>
           <div class="step" id="step-burning">
             <div class="step-dot"></div>Burning subtitles into video
